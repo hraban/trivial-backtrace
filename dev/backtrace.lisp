@@ -118,6 +118,17 @@ string. Otherwise, returns nil.
 (defun print-backtrace-to-stream (stream)
   (clasp-debug:print-backtrace :stream stream))
 
+#+miser
+(defun print-backtrace-to-stream (stream)
+  (miser-debug:call-with-debugging-environment
+   (lambda ()
+     (let ((index 0))
+       (dolist (frame (miser-debug:compute-backtrace))
+         (format stream "~&~4D: " index)
+         (miser-debug:print-frame frame stream)
+         (terpri stream)
+         (incf index))))))
+
 ;; must be after the defun above or the docstring may be wiped out
 (setf (documentation 'print-backtrace-to-stream 'function)
   "Send a backtrace of the current error to stream. 
