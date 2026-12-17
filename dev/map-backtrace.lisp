@@ -119,7 +119,34 @@
        
        stack)))
 
-#-(or ccl sbcl clasp)
+#+miser
+(defun impl-map-backtrace (func)
+  (miser-debug:call-with-debugging-environment
+   (lambda ()
+     (dolist (f (miser-debug:compute-backtrace))
+       (multiple-value-bind (file pos)
+           (miser-debug:frame-source-location f)
+         (let* ((locals (miser-debug:frame-locals f))
+                (vars (cond (locals
+                             (loop for local in locals
+                                   collect (make-var :name (getf local ':name)
+                                                     :value (getf local ':value))))
+                            (t
+                             (multiple-value-bind (args known)
+                                 (miser-debug:frame-arguments f)
+                               (when known
+                                 (loop for arg in args
+                                       for index from 0
+                                       collect (make-var :name (format nil "Arg-~D" index)
+                                                         :value arg))))))))
+           (funcall func
+                    (make-frame :func (or (miser-debug:frame-name f)
+                                          (miser-debug:frame-function f))
+                                :source-filename file
+                                :source-pos pos
+                                :vars vars))))))))
+
+#-(or ccl sbcl clasp miser)
 (defun impl-map-backtrace (func)
   (declare (ignore func))
   (warn "unable to map backtrace for ~a" (lisp-implementation-type)))
